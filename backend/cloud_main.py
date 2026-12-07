@@ -206,10 +206,12 @@ def root():
     return {"app": "LUNA API", "status": "healthy", "health": "/api/health", "books": "/api/books"}
 
 
-@app.get("/api/health")
-def health():
+@app.api_route("/api/health", methods=["GET", "HEAD"])
+def health(request: Request):
     try:
         rest("GET", "books", params={"select": "id", "limit": "1"})
+        if request.method == "HEAD":
+            return Response(status_code=200, headers={"Cache-Control": "no-store"})
         return {"status": "healthy", "app": "LUNA API", "database_initialized": True, "storage": "configured"}
     except Exception:
         logger.exception("Health check failed")
