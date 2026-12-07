@@ -75,9 +75,16 @@ def storage_request(method: str, path: str, *, content: bytes | None = None, con
 
 def ensure_bucket() -> None:
     url, _ = config()
-    response = httpx.post(f"{url}/storage/v1/bucket", headers=headers(),
-                          json={"id": BUCKET, "name": BUCKET, "public": False, "file_size_limit": MAX_UPLOAD},
-                          timeout=20)
+    try:
+        response = httpx.post(f"{url}/storage/v1/bucket", headers=headers(),
+                              json={"id": BUCKET, "name": BUCKET, "public": False, "file_size_limit": MAX_UPLOAD},
+                              timeout=20)
+    except httpx.RequestError as exc:
+        # Do not take the entire API process down when Supabase DNS/network is
+        # temporarily unavailable. The API can still start; cloud operations
+        # will report a controlled 503 until the connection is restored.
+        logger.warning("Supabase Storage is temporarily unreachable during startup: %s", type(exc).__name__)
+        return
     if response.status_code in (200, 201):
         return
 
